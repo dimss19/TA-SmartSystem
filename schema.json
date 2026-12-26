@@ -1,0 +1,31 @@
+{
+  "conventions": {
+    "db": "PostgreSQL + TimescaleDB",
+    "notation": "field: type [pk] [uniq] [null] [>table = FK] [=default]; enum(a|b)",
+    "implicit": "every table without '_no_id' has id: uuid pk and created_at: timestamptz",
+    "tenancy": "tables with estate_id/house_id must be RLS-scoped"
+  },
+  "tables": {
+    "plans": {"name": "text uniq", "max_houses": "int", "max_devices": "int", "price": "numeric"},
+    "estates": {"name": "text", "plan_id": "uuid >plans", "status": "enum(active|suspended) =active"},
+    "invoices": {"estate_id": "uuid >estates", "period": "date", "amount": "numeric", "status": "enum(unpaid|paid) =unpaid", "paid_at": "timestamptz null"},
+    "houses": {"estate_id": "uuid >estates", "label": "text"},
+    "users": {"email": "text uniq", "name": "text", "password_hash": "text", "is_super_admin": "bool =false", "disabled_at": "timestamptz null"},
+    "memberships": {"user_id": "uuid >users", "estate_id": "uuid >estates", "house_id": "uuid null >houses", "role": "enum(estate_admin|homeowner|family)", "revoked_at": "timestamptz null"},
+    "invites": {"estate_id": "uuid >estates", "house_id": "uuid null >houses", "email": "text", "role": "enum(estate_admin|homeowner|family)", "token_hash": "text uniq", "expires_at": "timestamptz", "used_at": "timestamptz null"},
+    "auth_tokens": {"user_id": "uuid >users", "type": "enum(refresh|password_reset)", "token_hash": "text uniq", "expires_at": "timestamptz", "revoked_at": "timestamptz null"},
+    "push_tokens": {"user_id": "uuid >users", "fcm_token": "text uniq"},
+    "gateways": {"house_id": "uuid null >houses", "hw_id": "text uniq", "claim_code_hash": "text", "claimed_at": "timestamptz null", "mqtt_username": "text uniq", "fw_version": "text null", "online": "bool =false", "last_seen_at": "timestamptz null"},
+    "devices": {"gateway_id": "uuid >gateways", "house_id": "uuid >houses", "type": "enum(ac|tv|light|gate)", "name": "text", "ble_mac": "text", "channel": "int =0", "node_key_enc": "bytea", "fw_version": "text null", "state": "jsonb", "state_assumed": "bool =false", "ir_profile_id": "uuid null >ir_profiles", "has_power_sensor": "bool =false"},
+    "ir_profiles": {"type": "enum(ac|tv)", "brand": "text", "codes": "jsonb"},
+    "schedules": {"device_id": "uuid >devices", "cron": "text", "timezone": "text", "action": "jsonb", "enabled": "bool =true", "synced_at": "timestamptz null"},
+    "commands": {"request_id": "text uniq", "device_id": "uuid >devices", "issued_by": "uuid null >users", "source": "enum(app|web|schedule|local_ble)", "payload": "jsonb", "ttl_s": "int", "status": "enum(pending|ok|error|expired|timeout) =pending", "reason": "text null", "acked_at": "timestamptz null"},
+    "consents": {"house_id": "uuid >houses", "granted_by": "uuid >users", "scope": "enum(admin_gate_control)", "revoked_at": "timestamptz null"},
+    "audit_logs": {"estate_id": "uuid >estates", "house_id": "uuid null >houses", "user_id": "uuid null >users", "device_id": "uuid null >devices", "action": "text", "detail": "jsonb"},
+    "notifications": {"user_id": "uuid >users", "type": "enum(device_offline|gate_open|ota_result|device_status)", "body": "jsonb", "read_at": "timestamptz null"},
+    "firmware": {"target": "enum(gateway|node_ac|node_tv|node_light|node_gate)", "version": "text", "file_path": "text", "sha256": "text", "signature": "text", "mandatory": "bool =false", "uploaded_by": "uuid >users", "_unique": ["target", "version"]},
+    "ota_jobs": {"firmware_id": "uuid >firmware", "scope": "enum(house|cluster|all)", "estate_id": "uuid null >estates", "house_id": "uuid null >houses", "created_by": "uuid >users"},
+    "ota_targets": {"job_id": "uuid >ota_jobs", "gateway_id": "uuid >gateways", "device_id": "uuid null >devices", "status": "enum(pending|downloading|flashing|success|rollback|failed) =pending", "error": "text null", "updated_at": "timestamptz"},
+    "telemetry": {"_no_id": true, "_hypertable": "time", "_retention_days": 90, "time": "timestamptz", "estate_id": "uuid >estates", "house_id": "uuid >houses", "device_id": "uuid >devices", "metric": "text", "value": "double null", "data": "jsonb null"}
+  }
+}

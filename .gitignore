@@ -1,0 +1,26 @@
+# Agent / PRD local files — never upload to GitHub
+memory.json
+PRD_*.md
+PROGRESS.md
+.scratch/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Builds and dependencies
+target/
+node_modules/
+.gradle/
+build/
+dist/
+__pycache__/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
