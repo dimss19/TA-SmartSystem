@@ -1,0 +1,12 @@
+{
+  "name": "smart-home-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node serve.mjs",
+    "test": "node e2e.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}

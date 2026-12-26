@@ -1,0 +1,10 @@
+# Seeded test tenants (fixed UUIDs shared with backend seed + simulator).
+# Backend publishes/subscribes everywhere; each gateway user is locked to its own house.
+user backend
+topic readwrite #
+
+user gw-sim-1
+topic readwrite estate/11111111-1111-1111-1111-111111111111/house/22222222-2222-2222-2222-222222222222/#
+
+user gw-sim-2
+topic readwrite estate/11111111-1111-1111-1111-111111111111/house/99999999-9999-9999-9999-999999999999/#

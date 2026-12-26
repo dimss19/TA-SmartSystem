@@ -1,0 +1,10 @@
+body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 960px; padding: 0 1rem; color: #111; }
+header { display: flex; justify-content: space-between; align-items: baseline; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; align-items: center; }
+input, select { padding: .35rem .5rem; }
+button { padding: .35rem .8rem; cursor: pointer; }
+.muted { color: #555; }
+.error { color: #b00020; }
+ul { line-height: 1.6; }
+li[data-id] { cursor: pointer; }
+li[data-id]:hover { text-decoration: underline; }

@@ -20,6 +20,8 @@ build/
 dist/
 __pycache__/
 
+tools/e2e/last-run.png
+
 # OS / editor noise
 .DS_Store
 Thumbs.db

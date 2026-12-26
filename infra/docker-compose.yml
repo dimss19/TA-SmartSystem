@@ -1,0 +1,74 @@
+services:
+  db:
+    image: timescale/timescaledb:2.18.0-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-smart_home}
+      POSTGRES_USER: ${POSTGRES_USER:-smart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}
+    ports:
+      # Host port overridable: Windows may reserve 5432, other local projects may take 8883/443.
+      - "127.0.0.1:${DB_HOST_PORT:-15432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smart} -d ${POSTGRES_DB:-smart_home}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0.18
+    entrypoint: ["/bin/sh", "/mosquitto/entrypoint.sh"]
+    environment:
+      MQTT_BACKEND_USER: ${MQTT_BACKEND_USER:-backend}
+      MQTT_BACKEND_PASS: ${MQTT_BACKEND_PASS:?set MQTT_BACKEND_PASS in infra/.env}
+      MQTT_SIM1_USER: ${MQTT_SIM1_USER:-gw-sim-1}
+      MQTT_SIM1_PASS: ${MQTT_SIM1_PASS:-sim1pass}
+      MQTT_SIM2_USER: ${MQTT_SIM2_USER:-gw-sim-2}
+      MQTT_SIM2_PASS: ${MQTT_SIM2_PASS:-sim2pass}
+    ports:
+      - "${MQTT_HOST_PORT:-8883}:8883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/entrypoint.sh:/mosquitto/entrypoint.sh:ro
+      - ./certs:/mosquitto/certs:ro
+    restart: unless-stopped
+
+  backend:
+    build: ../backend
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-smart}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smart_home}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in infra/.env}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: ${MQTT_BACKEND_USER:-backend}
+      MQTT_PASS: ${MQTT_BACKEND_PASS}
+      OTA_DIR: /data/ota
+      BIND_ADDR: 0.0.0.0:8080
+    volumes:
+      - ota_data:/data/ota
+    depends_on:
+      db:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.9.1-alpine
+    command: ["caddy", "reverse-proxy", "--from", "localhost:443", "--to", "backend:8080", "--internal"]
+    ports:
+      - "${WEB_HOST_PORT:-443}:443"
+    volumes:
+      - ../web:/srv/web:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  ota_data:
