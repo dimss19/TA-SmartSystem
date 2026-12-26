@@ -1,0 +1,44 @@
+menu "Smart Home Node"
+
+choice NODE_TYPE
+    prompt "Node type (one codebase, variants per Kconfig - techstack.md)"
+    default NODE_TYPE_LIGHT
+    config NODE_TYPE_AC
+        bool "AC (IR blaster)"
+    config NODE_TYPE_TV
+        bool "TV (IR blaster)"
+    config NODE_TYPE_LIGHT
+        bool "Light relay"
+    config NODE_TYPE_GATE
+        bool "Gate motor"
+endchoice
+
+config DEVICE_ID
+    string "Device UUID (backend devices.id)"
+    default "44444444-4444-4444-4444-444444444444"
+config GPIO_RELAY
+    int "Relay output GPIO (light relay / gate pulse relay)"
+    default 4
+    range 0 28
+config GPIO_IR_TX
+    int "IR TX GPIO (RMT)"
+    default 10
+    range 0 28
+config GPIO_REED
+    int "Gate reed/limit switch input (active-low, pull-up)"
+    default 6
+    range 0 28
+config GPIO_LIMIT_OPEN
+    int "Gate limit-open switch input (active-low)"
+    default 7
+    range 0 28
+config GPIO_LIMIT_CLOSED
+    int "Gate limit-closed switch input (active-low)"
+    default 8
+    range 0 28
+config GPIO_PHOTOCELL
+    int "Gate photocell input (high = beam blocked, anti-pinch)"
+    default 9
+    range 0 28
+
+endmenu

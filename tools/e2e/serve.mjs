@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 
-const WEB_DIR = join(process.cwd(), "..", "..", "web");
+const WEB_DIR = join(process.cwd(), "..", "..", "web", "dist"); // React production build
 const API_TARGET = process.env.API_TARGET || "http://127.0.0.1:8080";
 const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" };
 

@@ -32,6 +32,11 @@ try {
   $env:API_BASE = 'http://127.0.0.1:8080/api/v1'
   python "$root\tools\simulator\test_fullstack.py"
   $code = $LASTEXITCODE
+  if ($code -eq 0) {
+    Write-Host '--- latency (30 samples, simulated TA §9.1) ---'
+    python "$root\tools\simulator\test_latency.py"
+    if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
+  }
 } finally {
   Stop-Process -Id $sim.Id -Force -ErrorAction SilentlyContinue
 }

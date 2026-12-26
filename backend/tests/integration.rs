@@ -352,4 +352,58 @@ async fn full_flow_auth_tenancy_command_ota() {
         .unwrap();
     assert_eq!(&dl[..], bytes);
     assert_eq!(light["state_assumed"], false);
+
+    // Push token registration (FCM) for the logged-in user
+    let push = client
+        .post(format!("{base}/push-tokens"))
+        .header("Authorization", bearer(&token))
+        .json(&serde_json::json!({"fcm_token": format!("fcm-test-{suffix}")}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(push.status(), 201, "push token registration");
+
+    // Schedule: created via API (gateway sync publish is a no-op without broker in test state)
+    let sched: serde_json::Value = client
+        .post(format!(
+            "{base}/devices/{}/schedules",
+            light["id"].as_str().unwrap()
+        ))
+        .header("Authorization", bearer(&token))
+        .json(&serde_json::json!({"cron": "0 18 * * *", "timezone": "Asia/Jakarta", "action": {"action": "SET", "power": true}}))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(sched["cron"], "0 18 * * *");
+    let bad_sched = client
+        .post(format!(
+            "{base}/devices/{}/schedules",
+            light["id"].as_str().unwrap()
+        ))
+        .header("Authorization", bearer(&token))
+        .json(&serde_json::json!({"cron": "0 18 * *", "timezone": "Asia/Jakarta", "action": {}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bad_sched.status(), 400, "4-field cron must be rejected");
+    let schedules: serde_json::Value = client
+        .get(format!(
+            "{base}/devices/{}/schedules",
+            light["id"].as_str().unwrap()
+        ))
+        .header("Authorization", bearer(&token))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(schedules.as_array().unwrap().len(), 1);
 }

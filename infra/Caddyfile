@@ -1,0 +1,17 @@
+localhost:443 {
+	tls internal
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle /health {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv/web-dist
+		file_server
+		try_files {path} /index.html
+	}
+}

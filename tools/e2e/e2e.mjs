@@ -3,52 +3,59 @@ import { chromium } from "playwright";
 const BASE = process.env.WEB_BASE || "http://127.0.0.1:4173";
 const suffix = Math.random().toString(36).slice(2, 8);
 const email = `e2e-${suffix}@example.test`;
+const houseLabel = `A-${suffix}`;
 
 const browser = await chromium.launch();
-const page = await browser.newPage();
+const ctx = await browser.newContext({ ignoreHTTPSErrors: true }); // Caddy internal CA in local stack
+const page = await ctx.newPage();
 const fails = [];
 const check = (name, ok) => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}`); if (!ok) fails.push(name); };
 
 try {
   await page.goto(BASE);
-  await page.fill("#email", email);
-  await page.fill("#name", "E2E User");
-  await page.fill("#password", "password123");
-  await page.click("#register-btn");
-  await page.waitForSelector("#app-section:not([hidden])", { timeout: 10000 });
-  check("register + auto login shows dashboard", true);
+  await page.fill("[data-testid=login-email]", email);
+  await page.fill("[data-testid=login-name]", "E2E User");
+  await page.fill("[data-testid=login-password]", "password123");
+  await page.click("[data-testid=btn-register]");
+  await page.waitForSelector("text=Dashboard", { timeout: 15000 });
+  check("register + auto login opens React dashboard", true);
 
-  await page.fill("#estate-name", `Estate ${suffix}`);
-  await page.click("#create-estate-btn");
-  await page.waitForFunction(() => document.querySelector("#selected-estate").value.length > 0, null, { timeout: 10000 });
+  await page.fill("[data-testid=estate-name]", `Estate ${suffix}`);
+  await page.click("[data-testid=btn-create-estate]");
+  await page.waitForFunction(
+    () => document.body.innerText.includes("Estate dibuat") || /Estate [0-9a-f-]{8,}/.test(document.body.innerText),
+    null, { timeout: 10000 },
+  );
   check("create estate via UI", true);
 
-  await page.fill("#house-label", `A-${suffix}`);
-  await page.click("#create-house-btn");
-  await page.waitForFunction((s) => document.querySelector("#houses-list").textContent.includes(`A-${s}`), suffix, { timeout: 10000 });
-  await page.click("#houses-list li[data-id]");
+  await page.fill("[data-testid=house-label]", houseLabel);
+  await page.click("[data-testid=btn-create-house]");
+  await page.waitForFunction((label) => document.body.innerText.includes(label), houseLabel, { timeout: 10000 });
+  await page.locator("button", { hasText: houseLabel }).first().click();
   check("create + select house via UI", true);
 
-  await page.fill("#gw-hw-id", `HW-E2E-${suffix}`);
-  await page.click("#create-gateway-btn");
-  await page.waitForFunction(() => document.querySelector("#gateway-info").textContent.includes("claim_code="), null, { timeout: 10000 });
+  await page.fill("[data-testid=hw-id]", `HW-E2E-${suffix}`);
+  await page.click("[data-testid=btn-create-gateway]");
+  await page.waitForFunction(() => document.body.innerText.includes("claim code"), null, { timeout: 10000 });
   check("create gateway shows one-time claim code", true);
-  await page.click("#claim-gateway-btn");
-  await page.waitForFunction(() => document.querySelector("#gateway-info").textContent.includes("claimed"), null, { timeout: 10000 });
+  await page.click("[data-testid=btn-claim-gateway]");
+  await page.waitForFunction(() => document.body.innerText.includes("berhasil di-claim"), null, { timeout: 10000 });
   check("claim gateway via UI", true);
 
-  await page.selectOption("#device-type", "light");
-  await page.fill("#device-name", "Lampu E2E");
-  await page.fill("#device-mac", "AA:BB:CC:DD:EE:01");
-  await page.click("#create-device-btn");
-  await page.waitForFunction(() => document.querySelector("#devices-list").textContent.includes("Lampu E2E"), null, { timeout: 10000 });
-  await page.click("#devices-list li[data-id]");
-  check("create light device via UI", true);
+  await page.selectOption("[data-testid=device-type]", "light");
+  await page.fill("[data-testid=device-name]", "Lampu E2E");
+  await page.fill("[data-testid=device-mac]", "AA:BB:CC:DD:EE:01");
+  await page.click("[data-testid=btn-create-device]");
+  const card = page.locator("[data-testid=device-card]", { hasText: "Lampu E2E" });
+  await card.waitFor({ timeout: 10000 });
+  check("create light device card via UI", true);
 
-  await page.fill("#cmd-action", "SET");
-  await page.click("#send-command-btn");
-  await page.waitForFunction(() => /status=(pending|ok|error|timeout|expired)/.test(document.querySelector("#command-status").textContent), null, { timeout: 10000 });
-  check("send command via UI reaches backend", true);
+  await card.getByRole("button", { name: "Kirim" }).click();
+  await page.waitForFunction(
+    () => /pending|ok|epsilon|timeout/.test(document.querySelector("[data-testid=device-card]")?.innerText || ""),
+    null, { timeout: 10000 },
+  );
+  check("send light command from card, status pill updates", true);
 } catch (e) {
   check(`e2e flow completed (${e.message})`, false);
 } finally {

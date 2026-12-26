@@ -1,92 +1,12 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>TA Smart System — Dashboard</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<header>
-  <h1>TA Smart System</h1>
-  <span id="conn-status" class="muted">not logged in</span>
-</header>
-
-<section id="auth-section">
-  <h2>Login / Register</h2>
-  <label>Email <input id="email" type="email" autocomplete="username"></label>
-  <label>Name <input id="name" type="text" autocomplete="name"></label>
-  <label>Password <input id="password" type="password" autocomplete="current-password"></label>
-  <div class="row">
-    <button id="login-btn" type="button">Login</button>
-    <button id="register-btn" type="button">Register</button>
-  </div>
-  <p id="auth-error" class="error" role="alert"></p>
-</section>
-
-<section id="app-section" hidden>
-  <h2>Dashboard</h2>
-
-  <h3>Perumahan (estate)</h3>
-  <div class="row">
-    <input id="estate-name" type="text" placeholder="Nama perumahan">
-    <button id="create-estate-btn" type="button">Create estate</button>
-  </div>
-  <ul id="estates-list"></ul>
-
-  <h3>Rumah (house)</h3>
-  <div class="row">
-    <input id="selected-estate" type="text" placeholder="estate_id (click estate above)">
-    <input id="house-label" type="text" placeholder="Label rumah, mis. A1">
-    <button id="create-house-btn" type="button">Create house</button>
-  </div>
-  <ul id="houses-list"></ul>
-
-  <h3>Gateway</h3>
-  <div class="row">
-    <input id="selected-house" type="text" placeholder="house_id (click house above)">
-    <input id="gw-hw-id" type="text" placeholder="Hardware ID">
-    <button id="create-gateway-btn" type="button">Create gateway</button>
-    <button id="claim-gateway-btn" type="button">Claim selected gateway</button>
-  </div>
-  <p id="gateway-info" class="muted"></p>
-
-  <h3>Device</h3>
-  <div class="row">
-    <input id="selected-gateway" type="text" placeholder="gateway_id (click gateway info)">
-    <select id="device-type">
-      <option value="light">light</option>
-      <option value="gate">gate</option>
-      <option value="ac">ac</option>
-      <option value="tv">tv</option>
-    </select>
-    <input id="device-name" type="text" placeholder="Nama device">
-    <input id="device-mac" type="text" placeholder="BLE MAC">
-    <button id="create-device-btn" type="button">Create device</button>
-    <button id="refresh-devices-btn" type="button">Refresh devices</button>
-  </div>
-  <ul id="devices-list"></ul>
-
-  <h3>Command</h3>
-  <div class="row">
-    <input id="cmd-device-id" type="text" placeholder="device_id (click device above)">
-    <input id="cmd-action" type="text" placeholder='action mis. SET/OPEN, JSON sisipan: {"power":true}'>
-    <button id="send-command-btn" type="button">Send command</button>
-  </div>
-  <p id="command-status" class="muted"></p>
-
-  <h3>OTA firmware</h3>
-  <div class="row">
-    <input id="fw-file" type="file">
-    <input id="fw-target" type="text" placeholder="target: gateway">
-    <input id="fw-version" type="text" placeholder="version: 1.0.0">
-    <button id="upload-firmware-btn" type="button">Upload firmware</button>
-    <button id="create-ota-job-btn" type="button">OTA job: selected house</button>
-  </div>
-  <p id="ota-status" class="muted"></p>
-  <p id="app-error" class="error" role="alert"></p>
-</section>
-
-<script src="/app.js"></script>
-</body>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TA Smart System — Dashboard Smart Home</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

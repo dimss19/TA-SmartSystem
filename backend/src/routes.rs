@@ -36,6 +36,10 @@ pub fn build_router(state: AppState) -> Router {
         )
         .merge(auth_routes)
         .route("/api/v1/me", get(me))
+        .route(
+            "/api/v1/push-tokens",
+            post(register_push_token).delete(delete_push_token),
+        )
         .route("/api/v1/estates", post(create_estate))
         .route(
             "/api/v1/estates/{estate_id}/houses",
@@ -46,6 +50,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/gateways/{gateway_id}/devices", post(create_device))
         .route("/api/v1/houses/{house_id}/devices", get(list_devices))
         .route("/api/v1/devices/{device_id}/commands", post(create_command))
+        .route(
+            "/api/v1/devices/{device_id}/schedules",
+            get(list_schedules).post(create_schedule),
+        )
         .route("/api/v1/commands/{request_id}", get(get_command))
         .route("/api/v1/firmware", get(list_firmware).post(upload_firmware))
         .route("/api/v1/ota/jobs", post(create_ota_job))
@@ -434,6 +442,43 @@ async fn me(State(state): State<AppState>, user: AuthedUser) -> ApiResult<impl I
 }
 
 #[derive(Deserialize)]
+pub struct PushTokenReq {
+    pub fcm_token: String,
+}
+
+async fn register_push_token(
+    State(state): State<AppState>,
+    user: AuthedUser,
+    Json(req): Json<PushTokenReq>,
+) -> ApiResult<impl IntoResponse> {
+    if req.fcm_token.trim().is_empty() {
+        return Err(ApiError::bad_request("fcm_token required"));
+    }
+    sqlx::query(
+        "INSERT INTO push_tokens(user_id, fcm_token) VALUES ($1,$2) \
+         ON CONFLICT (fcm_token) DO UPDATE SET user_id=EXCLUDED.user_id",
+    )
+    .bind(user.user_id)
+    .bind(&req.fcm_token)
+    .execute(&state.pool)
+    .await?;
+    Ok((StatusCode::CREATED, Json(serde_json::json!({"ok": true}))))
+}
+
+async fn delete_push_token(
+    State(state): State<AppState>,
+    user: AuthedUser,
+    Json(req): Json<PushTokenReq>,
+) -> ApiResult<impl IntoResponse> {
+    sqlx::query("DELETE FROM push_tokens WHERE user_id=$1 AND fcm_token=$2")
+        .bind(user.user_id)
+        .bind(&req.fcm_token)
+        .execute(&state.pool)
+        .await?;
+    Ok(Json(serde_json::json!({"ok": true})))
+}
+
+#[derive(Deserialize)]
 pub struct CreateEstateReq {
     pub name: String,
     pub plan_id: Option<Uuid>,
@@ -698,6 +743,86 @@ async fn list_devices(
          FROM devices WHERE house_id=$1 ORDER BY created_at",
     )
     .bind(house_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(rows_to_json(rows)))
+}
+
+// ---------- schedules (stored on gateway, run offline per PRD FR-DEV.7) ----------
+
+#[derive(Deserialize)]
+pub struct CreateScheduleReq {
+    pub cron: String,
+    pub timezone: String,
+    pub action: serde_json::Value,
+    pub enabled: Option<bool>,
+}
+
+async fn create_schedule(
+    State(state): State<AppState>,
+    user: AuthedUser,
+    Path(device_id): Path<Uuid>,
+    Json(req): Json<CreateScheduleReq>,
+) -> ApiResult<impl IntoResponse> {
+    if req.cron.split_whitespace().count() != 5
+        || req.timezone.is_empty()
+        || !req.action.is_object()
+    {
+        return Err(ApiError::bad_request(
+            "cron (5 fields), timezone and object action required",
+        ));
+    }
+    let (dev_type, house_id, gateway_id) = lookup_device(&state, device_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("device not found"))?;
+    let _ = dev_type;
+    let estate_id = lookup_house_estate(&state, house_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("house not found"))?;
+    require_house_access(&state, user.user_id, estate_id, house_id).await?;
+    let mut tx = scoped_tx(&state.pool, estate_id).await?;
+    let row = sqlx::query(
+        "INSERT INTO schedules(device_id, cron, timezone, action, enabled) VALUES ($1,$2,$3,$4,$5) \
+         RETURNING id, device_id, cron, timezone, action, enabled, synced_at",
+    )
+    .bind(device_id)
+    .bind(&req.cron)
+    .bind(&req.timezone)
+    .bind(&req.action)
+    .bind(req.enabled.unwrap_or(true))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    // Sync to gateway (retained) so schedules survive internet loss.
+    let topic = format!(
+        "{}/gateway/{gateway_id}/schedule",
+        domain::house_base(estate_id, house_id)
+    );
+    let row_json = row_to_json(&row);
+    let mut sync = row_json.clone();
+    sync["device_type"] = dev_type.clone().into();
+    publish(&state, &topic, sync, true).await?;
+    Ok((StatusCode::CREATED, Json(row_json)))
+}
+
+async fn list_schedules(
+    State(state): State<AppState>,
+    user: AuthedUser,
+    Path(device_id): Path<Uuid>,
+) -> ApiResult<impl IntoResponse> {
+    let (_, house_id, _) = lookup_device(&state, device_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("device not found"))?;
+    let estate_id = lookup_house_estate(&state, house_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("house not found"))?;
+    require_house_access(&state, user.user_id, estate_id, house_id).await?;
+    let mut tx = scoped_tx(&state.pool, estate_id).await?;
+    let rows = sqlx::query(
+        "SELECT id, device_id, cron, timezone, action, enabled, synced_at FROM schedules WHERE device_id=$1 ORDER BY created_at",
+    )
+    .bind(device_id)
     .fetch_all(&mut *tx)
     .await?;
     tx.commit().await?;

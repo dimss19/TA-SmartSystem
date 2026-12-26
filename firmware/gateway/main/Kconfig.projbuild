@@ -1,0 +1,31 @@
+menu "Smart Home Gateway"
+
+config DEFAULT_SSID
+    string "Default Wi-Fi SSID (overridden by BLE provisioning)"
+    default ""
+config DEFAULT_WIFI_PASS
+    string "Default Wi-Fi password"
+    default ""
+config DEFAULT_MQTT_HOST
+    string "MQTT broker host"
+    default "127.0.0.1"
+config DEFAULT_MQTT_PORT
+    int "MQTT broker TLS port"
+    default 8883
+config DEFAULT_MQTT_USER
+    string "MQTT username (unique per gateway, from backend claim flow)"
+    default "gw-change-me"
+config DEFAULT_MQTT_PASS
+    string "MQTT password"
+    default "change-me"
+config DEFAULT_ESTATE_ID
+    string "Estate UUID"
+    default "11111111-1111-1111-1111-111111111111"
+config DEFAULT_HOUSE_ID
+    string "House UUID"
+    default "22222222-2222-2222-2222-222222222222"
+config DEFAULT_GW_ID
+    string "Gateway UUID (backend)"
+    default "33333333-3333-3333-3333-333333333333"
+
+endmenu

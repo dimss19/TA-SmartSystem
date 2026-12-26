@@ -60,11 +60,13 @@ services:
 
   caddy:
     image: caddy:2.9.1-alpine
-    command: ["caddy", "reverse-proxy", "--from", "localhost:443", "--to", "backend:8080", "--internal"]
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
     ports:
       - "${WEB_HOST_PORT:-443}:443"
     volumes:
-      - ../web:/srv/web:ro
+      # React production build (cd web && npm run build). Rebuild after UI changes.
+      - ../web/dist:/srv/web-dist:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
       - backend
     restart: unless-stopped
