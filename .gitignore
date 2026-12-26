@@ -17,7 +17,7 @@ target/
 node_modules/
 .gradle/
 build/
-dist/
+# NOTE: web/dist is intentionally committed (Caddy serves it directly; rebuild: cd web && npm run build)
 __pycache__/
 
 tools/e2e/last-run.png
