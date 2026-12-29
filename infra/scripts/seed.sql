@@ -1,4 +1,4 @@
--- Seed tenant with fixed UUIDs matching infra/mosquitto/acl and tools/simulator.
+-- Seed tenant with fixed UUIDs matching infra/mosquitto/acl and simulator.
 -- Idempotent. Run after migrations: psql -f infra/scripts/seed.sql
 INSERT INTO estates(id, name, plan_id, status)
 SELECT '11111111-1111-1111-1111-111111111111', 'Perumahan Simulasi',

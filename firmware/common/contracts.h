@@ -1,6 +1,6 @@
 #pragma once
 // Shared BLE/MQTT contract between gateway, node, simulator and Android app.
-// Keep UUIDs and JSON keys in sync with tools/simulator/simulator.py and android app.
+// Keep UUIDs and JSON keys in sync with simulator/simulator.py and android app.
 
 // BLE service for node commands/state (gateway is central, node is peripheral).
 #define BLE_SVC_UUID16        0xFF00

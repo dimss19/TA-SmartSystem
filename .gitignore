@@ -21,10 +21,10 @@ build/
 __pycache__/
 
 tools/e2e/last-run.png
-android/local.properties
-android/.gradle/
-android/app/build/
-android/build/
+mobile/local.properties
+mobile/.gradle/
+mobile/app/build/
+mobile/build/
 
 # OS / editor noise
 .DS_Store

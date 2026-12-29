@@ -22,7 +22,8 @@ SaaS multi-tenant smart home untuk pengelola perumahan. Detail produk, stack, al
 ## Working tree
 
 ```text
-android/            Android app (Kotlin/Compose)
+mobile/             Android app (Kotlin/Compose)
+simulator/          Python MQTT tests (python simulator.py)
 web/                Laravel Rust dashboard, API, MQTT worker, OTA
 firmware/gateway/   ESP32-S3 gateway (ESP-IDF, NimBLE)
 firmware/node/      ESP32-C3 nodes (ESP-IDF, NimBLE, RMT IR)
