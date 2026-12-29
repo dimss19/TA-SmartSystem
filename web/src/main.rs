@@ -55,7 +55,9 @@ async fn main() -> anyhow::Result<()> {
     eprintln!("listening on {bind}");
     axum::serve(
         listener,
-        routes::build_router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        routes::build_router(state)
+            .await?
+            .into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
     .await?;
     Ok(())

@@ -1,3 +1,4 @@
+mod dashboard;
 use crate::auth::{hash_password, verify_password, AuthedUser};
 use crate::domain;
 use crate::error::{ApiError, ApiResult};
@@ -18,7 +19,42 @@ use std::net::SocketAddr;
 use tower_http::cors::CorsLayer;
 use uuid::Uuid;
 
-pub fn build_router(state: AppState) -> Router {
+pub async fn build_router(state: AppState) -> anyhow::Result<Router> {
+    let api = api_router(state);
+    let web_api = api.clone();
+    let app = laravel::Application::configure()
+        .with_routing(move |routing, _| {
+            let api = web_api.clone();
+            routing.web(move |route| {
+                route.get("/", async |session: laravel::prelude::Session| {
+                    let logged_in = session.get::<String>("access").is_some();
+                    laravel::view::view("dashboard", laravel::view::data! { logged_in })
+                });
+                route.get("/dashboard.js", async || {
+                    (
+                        [("content-type", "text/javascript")],
+                        include_str!("../public/dashboard.js"),
+                    )
+                });
+                let read = api.clone();
+                route.get(
+                    "/dashboard/{*path}",
+                    move |req: laravel::prelude::Request| dashboard::dispatch(read.clone(), req),
+                );
+                route.post(
+                    "/dashboard/{*path}",
+                    move |req: laravel::prelude::Request| dashboard::dispatch(api.clone(), req),
+                );
+            });
+        })
+        .create();
+    app.boot()
+        .await
+        .map_err(|error| anyhow::anyhow!("Laravel boot: {error}"))?;
+    Ok(app.into_router().merge(api))
+}
+
+fn api_router(state: AppState) -> Router {
     let auth_routes = Router::new()
         .route("/api/v1/auth/register", post(register))
         .route("/api/v1/auth/login", post(login))

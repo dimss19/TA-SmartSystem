@@ -18,7 +18,7 @@ try {
   await page.fill("[data-testid=login-password]", "password123");
   await page.click("[data-testid=btn-register]");
   await page.waitForSelector("text=Dashboard", { timeout: 15000 });
-  check("register + auto login opens React dashboard", true);
+  check("register + auto login opens Laravel Rust dashboard", true);
 
   await page.fill("[data-testid=estate-name]", `Estate ${suffix}`);
   await page.click("[data-testid=btn-create-estate]");

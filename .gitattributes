@@ -1,3 +1,1 @@
-*.sh text eol=lf
-infra/mosquitto/mosquitto.conf text eol=lf
-infra/mosquitto/acl text eol=lf
+**/migrations/*.sql text eol=lf

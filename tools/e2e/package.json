@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "serve": "node serve.mjs",
     "test": "node e2e.mjs"
   },
   "dependencies": {

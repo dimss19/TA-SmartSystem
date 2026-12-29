@@ -49,7 +49,7 @@ pub fn hash_token(raw: &str) -> String {
 
 pub fn gen_hex_token(bytes: usize) -> String {
     let v: Vec<u8> = rand::thread_rng()
-        .sample_iter(rand::distributions::Standard)
+        .sample_iter::<u8, _>(rand::distributions::Standard)
         .take(bytes)
         .collect();
     hex::encode(v)

@@ -6,8 +6,7 @@ Satu pilihan per bagian; jangan diganti tanpa izin.
 | Folder | Komponen | Stack |
 |---|---|---|
 | `android/` | App penghuni | Kotlin, Jetpack Compose, Coroutines, Retrofit, HiveMQ MQTT Client, Android BLE API, FCM |
-| `web/` | Dashboard | Rust Leptos, TailwindCSS |
-| `backend/` | API, worker MQTT, OTA | Rust: axum, tokio, rumqttc, sqlx, serde |
+| `web/` | Dashboard, API, worker MQTT, OTA | Laravel Rust 0.7.0, MiniJinja, axum, tokio, rumqttc, sqlx, serde |
 | `firmware/gateway/` | Jembatan BLE ↔ Wi-Fi | ESP32-S3, ESP-IDF (C), FreeRTOS, NimBLE, esp-mqtt, wifi_provisioning |
 | `firmware/node/` | AC, TV, lampu, gerbang | ESP32-C3, ESP-IDF (C), NimBLE, RMT (IR); 1 basis kode, varian via Kconfig |
 | `infra/` | Server | Docker Compose, Mosquitto (dynamic security), PostgreSQL + TimescaleDB, reverse proxy HTTPS (Caddy) |

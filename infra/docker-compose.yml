@@ -37,8 +37,12 @@ services:
     restart: unless-stopped
 
   backend:
-    build: ../backend
+    build: ../web
     environment:
+      APP_KEY: ${APP_KEY:?set APP_KEY in infra/.env}
+      APP_URL: ${APP_URL:-https://localhost}
+      APP_ENV: production
+      APP_DEBUG: "false"
       DATABASE_URL: postgres://${POSTGRES_USER:-smart}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smart_home}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in infra/.env}
       MQTT_HOST: mosquitto
@@ -64,8 +68,6 @@ services:
     ports:
       - "${WEB_HOST_PORT:-443}:443"
     volumes:
-      # React production build (cd web && npm run build). Rebuild after UI changes.
-      - ../web/dist:/srv/web-dist:ro
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
       - backend

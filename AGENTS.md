@@ -23,8 +23,7 @@ SaaS multi-tenant smart home untuk pengelola perumahan. Detail produk, stack, al
 
 ```text
 android/            Android app (Kotlin/Compose)
-web/                Web dashboard (Rust Leptos + Tailwind)
-backend/            API, MQTT worker, OTA (Rust axum)
+web/                Laravel Rust dashboard, API, MQTT worker, OTA
 firmware/gateway/   ESP32-S3 gateway (ESP-IDF, NimBLE)
 firmware/node/      ESP32-C3 nodes (ESP-IDF, NimBLE, RMT IR)
 infra/              Docker Compose: Mosquitto, PostgreSQL+TimescaleDB, Caddy

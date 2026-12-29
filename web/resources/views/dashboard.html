@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}"><title>TA Smart System</title>
+<style>
+body{margin:auto;max-width:980px;padding:1.5rem;background:#f3f7fa;color:#162c40;font:16px system-ui}header,form{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}header{justify-content:space-between}section,article{background:white;border:1px solid #cedce5;border-radius:1rem;padding:1.25rem;margin:1rem 0}h2{font-size:1.2rem;margin-top:0}input,button,select{font:inherit;padding:.65rem;border:1px solid #859aad;border-radius:.5rem;max-width:100%}button{background:#075a69;color:white;cursor:pointer}button:disabled{opacity:.6}output{display:block;overflow-wrap:anywhere;margin:.6rem 0}#notice{color:#884110}#login{max-width:360px;margin:10vh auto}#login input{width:90%}#devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem}article{margin:0}#houses button{margin:.3rem}button[aria-pressed=true]{background:#162c40}
+</style>
+<script src="/dashboard.js" defer></script>
+</head>
+<body><header><h1>TA Smart System</h1>{% if logged_in %}<button id="logout">Keluar</button>{% endif %}</header>
+<main><output id="notice" role="status"></output>
+{% if not logged_in %}
+<section id="login"><h2>Masuk</h2><form id="auth">
+<input name="email" type="email" aria-label="Email" placeholder="Email" data-testid="login-email" required>
+<input name="name" aria-label="Nama" placeholder="Nama untuk pendaftaran" data-testid="login-name">
+<input name="password" aria-label="Kata sandi" placeholder="Kata sandi" type="password" minlength="8" data-testid="login-password" required>
+<button value="login">Masuk</button><button value="register" data-testid="btn-register">Daftar</button>
+</form></section>
+{% else %}
+<h2>Dashboard</h2>
+<section><h2>Perumahan</h2><form id="estate"><select id="estates" aria-label="Perumahan"></select><input name="name" data-testid="estate-name" placeholder="Nama perumahan" aria-label="Nama perumahan" required><button data-testid="btn-create-estate">Buat estate</button></form></section>
+<section id="homes" hidden><h2>Rumah</h2><form id="house"><input name="label" aria-label="Label rumah" data-testid="house-label" placeholder="Label rumah" required><button data-testid="btn-create-house">Buat rumah</button></form><div id="houses"></div></section>
+<div id="home" hidden><section><h2>Gateway</h2><form id="gateway"><input name="hw_id" aria-label="ID perangkat keras" data-testid="hw-id" placeholder="Hardware ID" required><button data-testid="btn-create-gateway">Buat gateway</button></form><output id="claim"></output><button id="activate" data-testid="btn-claim-gateway" hidden>Klaim gateway</button></section>
+<section><h2>Perangkat</h2><form id="device"><input id="gw" aria-label="ID gateway" placeholder="ID gateway" required><select name="device_type" aria-label="Jenis perangkat" data-testid="device-type"><option value="light">Lampu</option><option value="ac">AC</option><option value="tv">TV</option><option value="gate">Gerbang</option></select><input name="name" aria-label="Nama perangkat" data-testid="device-name" placeholder="Nama" required><input name="ble_mac" aria-label="Alamat BLE" data-testid="device-mac" placeholder="BLE MAC" required><button data-testid="btn-create-device">Tambah</button></form></section>
+<div id="devices"></div>
+<section><h2>Firmware</h2><form id="firmware"><input type="file" name="file" aria-label="Berkas firmware" required><input name="target" value="gateway" aria-label="Target" required><input name="version" aria-label="Versi" value="1.0.0" required><button>Unggah</button></form><output id="otaStatus"></output><button id="ota" hidden>Jalankan OTA untuk rumah ini</button></section></div>
+{% endif %}</main></body></html>

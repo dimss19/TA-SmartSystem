@@ -30,11 +30,11 @@ async fn full_flow_auth_tenancy_command_ota() {
         pool: pool.clone(),
         jwt_secret: "integration-test-secret".to_string(),
         mqtt: None,
-        events,
+        events: events.clone(),
         ota_dir: std::env::temp_dir().join("smart-home-ota-test"),
         rate_limiter: Arc::new(RateLimiter::default()),
     };
-    let app = routes::build_router(state);
+    let app = routes::build_router(state).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move {
@@ -47,6 +47,19 @@ async fn full_flow_auth_tenancy_command_ota() {
     });
     let base = format!("http://{addr}/api/v1");
     let client = reqwest::Client::new();
+    let dashboard = client.get(format!("http://{addr}/")).send().await.unwrap();
+    let status = dashboard.status();
+    let html = dashboard.text().await.unwrap();
+    assert_eq!(status, 200, "{}", &html[..html.len().min(250)]);
+    assert!(html.contains("TA Smart System"));
+    assert!(html.contains("data-testid=\"login-email\""));
+    let blocked = client
+        .post(format!("http://{addr}/dashboard/auth/login"))
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert!(matches!(blocked.status().as_u16(), 403 | 419));
     let suffix = uuid::Uuid::new_v4().simple().to_string();
     let email = format!("owner-{suffix}@example.test");
     let bearer = |t: &str| format!("Bearer {t}");
@@ -98,6 +111,24 @@ async fn full_flow_auth_tenancy_command_ota() {
         .await
         .unwrap();
     let estate_id = estate["id"].as_str().unwrap().to_string();
+    {
+        use futures_util::StreamExt;
+        let (mut socket, _) =
+            tokio_tungstenite::connect_async(format!("ws://{addr}/api/v1/ws?token={token}"))
+                .await
+                .unwrap();
+        events
+            .send(serde_json::json!({"estate_id":uuid::Uuid::new_v4()}))
+            .unwrap();
+        let event = serde_json::json!({"estate_id":estate_id,"event":"test"});
+        events.send(event.clone()).unwrap();
+        let received = tokio::time::timeout(std::time::Duration::from_secs(3), socket.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert_eq!(received.to_text().unwrap(), event.to_string());
+    }
 
     let house: serde_json::Value = client
         .post(format!("{base}/estates/{estate_id}/houses"))
